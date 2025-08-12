@@ -65,6 +65,7 @@ import (
 	"golang.org/x/tools/gopls/internal/analysis/unusedparams"
 	"golang.org/x/tools/gopls/internal/analysis/unusedvariable"
 	"golang.org/x/tools/gopls/internal/analysis/yield"
+	"golang.org/x/tools/gopls/internal/nellmerge"
 	"golang.org/x/tools/gopls/internal/protocol"
 	"golang.org/x/tools/internal/gofix"
 	"honnef.co/go/tools/analysis/lint"
@@ -158,6 +159,8 @@ func (a *Analyzer) String() string { return a.analyzer.String() }
 // gopls/doc/analyzers.md is generated.
 var DefaultAnalyzers = []*Analyzer{
 	// See [Analyzer.Severity] for guidance on setting analyzer severity below.
+
+	{analyzer: nellmerge.Analyzer},
 
 	// The traditional vet suite:
 	{analyzer: appends.Analyzer},
