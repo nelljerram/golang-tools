@@ -8,13 +8,12 @@ package nellmerge
 
 import (
 	_ "embed"
-	"go/ast"
-	"go/types"
+	"fmt"
+	"os"
+	"time"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
-	"golang.org/x/tools/go/ast/inspector"
-	"golang.org/x/tools/go/types/typeutil"
 )
 
 var Analyzer = &analysis.Analyzer{
@@ -24,18 +23,23 @@ var Analyzer = &analysis.Analyzer{
 }
 
 func run(pass *analysis.Pass) (any, error) {
-	inspect := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
-
-	nodeFilter := []ast.Node{
-		(*ast.CallExpr)(nil),
-	}
-	inspect.Preorder(nodeFilter, func(n ast.Node) {
-		call := n.(*ast.CallExpr)
-		b, ok := typeutil.Callee(pass.TypesInfo, call).(*types.Builtin)
-		if ok && b.Name() == "append" && len(call.Args) == 1 {
-			pass.ReportRangef(call, "append with no values")
-		}
-	})
-
+	log("Called at %v with %#v", time.Now(), *pass)
 	return nil, nil
+}
+
+const logFileName = "/home/nell/nell-merge.log"
+
+var logFile *os.File
+
+func init() {
+	var err error
+	logFile, err = os.OpenFile(logFileName, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
+	if err != nil {
+		panic(err)
+	}
+}
+
+func log(formatMsg string, args ...any) {
+	msg := fmt.Sprintf(formatMsg, args...)
+	logFile.WriteString(msg + "\n")
 }
