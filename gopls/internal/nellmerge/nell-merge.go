@@ -18,6 +18,7 @@ import (
 
 var Analyzer = &analysis.Analyzer{
 	Name:     "nellmerge",
+	Doc:      "does a thing",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run:      run,
 }
