@@ -10,6 +10,7 @@ import (
 	_ "embed"
 	"fmt"
 	"os"
+	"os/exec"
 	"time"
 
 	"golang.org/x/tools/go/analysis"
@@ -24,8 +25,35 @@ var Analyzer = &analysis.Analyzer{
 }
 
 func run(pass *analysis.Pass) (any, error) {
-	log("Called at %v with %#v", time.Now(), *pass)
+	log("Called")
+
+	// Infer repository root for the code that we're looking at.
+	repoRoot, err := inferRepoRoot(pass)
+	if err != nil {
+		log("ERROR from inferRepoRoot: %v", err)
+		return nil, err
+	}
+
+	// Get current changes w.r.t. master.
+	currentPatch, err := getCurrentPatch(pass, repoRoot)
+	if err != nil {
+		log("ERROR from getCurrentPatch: %v", err)
+		return nil, err
+	}
+	log("getCurrentPatch ->\n%v", currentPatch)
+
 	return nil, nil
+}
+
+func getCurrentPatch(_ *analysis.Pass, repoRoot string) (string, error) {
+	cmd := exec.Command("git", "diff", "--merge-base", "origin/master")
+	cmd.Dir = repoRoot
+	out, err := cmd.CombinedOutput()
+	return string(out), err
+}
+
+func inferRepoRoot(_ *analysis.Pass) (string, error) {
+	return "/home/nell/go/src/github.com/projectcalico/calico", nil
 }
 
 const logFileName = "/home/nell/nell-merge.log"
@@ -42,5 +70,6 @@ func init() {
 
 func log(formatMsg string, args ...any) {
 	msg := fmt.Sprintf(formatMsg, args...)
-	logFile.WriteString(msg + "\n")
+	tm := time.Now().Format("2006-01-02 15:04:05")
+	logFile.WriteString(tm + " " + msg + "\n")
 }
